@@ -26,6 +26,14 @@ $env:REMAI_API_KEY = "remai_sk_..."
 .\start.ps1
 ```
 
+In PowerShell, always put `.\` in front of a script name (`.\start.ps1` or `.\start.bat`):
+PowerShell doesn't run scripts from the current folder by name alone.
+
+**Check Python first.** Run `py --version` or `python --version`; you need 3.10 or newer. If you get
+"Python was not found" or the Microsoft Store opens, install it with
+`winget install -e --id Python.Python.3.12` (or from python.org, ticking "Add python.exe to PATH"),
+then open a **new** terminal. The start scripts list what they found if Python is missing.
+
 Then open http://127.0.0.1:8000 in your browser. Press **Ctrl+C** in the window to stop the server
 (running agents stop with it and start again next time).
 
