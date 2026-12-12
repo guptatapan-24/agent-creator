@@ -12,7 +12,6 @@ import ipaddress
 import json
 import os
 import re
-import signal
 import socket
 import sys
 import time
@@ -25,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import db
+import platform_utils as plat
 
 AGENT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 MOCK = os.environ.get("ACC_MOCK") == "1"          # offline demo mode: no API calls
@@ -32,6 +32,7 @@ ALLOW_PRIVATE = os.environ.get("ACC_ALLOW_PRIVATE_URLS") == "1"
 REMAI_BASE_URL = os.environ.get("REMAI_BASE_URL", "https://ai.remplatforms.com/v1")
 MAX_MEMORY_MESSAGES = 120
 TOOL_OUTPUT_LIMIT = 20_000
+PARENT_PID = int(os.environ.get("ACC_PARENT_PID") or 0)
 _stopping = False
 
 
@@ -164,14 +165,14 @@ def run_local_tool(name: str, args: dict, custom: dict) -> str:
         now = datetime.now(timezone.utc)
         return f"UTC: {now.isoformat()}\nLocal: {datetime.now().astimezone().isoformat()}"
     if name == "list_files":
-        files = [str(p.relative_to(workspace())) for p in workspace().rglob("*") if p.is_file()]
+        files = [p.relative_to(workspace()).as_posix() for p in workspace().rglob("*") if p.is_file()]
         return "\n".join(sorted(files)) or "(workspace is empty)"
     if name == "read_file":
-        return safe_path(args["path"]).read_text(errors="replace")[:TOOL_OUTPUT_LIMIT]
+        return safe_path(args["path"]).read_text(encoding="utf-8", errors="replace")[:TOOL_OUTPUT_LIMIT]
     if name == "write_file":
         p = safe_path(args["path"])
         p.parent.mkdir(parents=True, exist_ok=True)
-        with p.open("a" if args.get("mode") == "append" else "w") as f:
+        with p.open("a" if args.get("mode") == "append" else "w", encoding="utf-8", newline="") as f:
             f.write(args["content"])
         return f"Wrote {len(args['content'])} characters to {args['path']}"
     if name == "fetch_url":
@@ -404,7 +405,7 @@ def main():
         _stopping = True
         raise SystemExit(0)
 
-    signal.signal(signal.SIGTERM, on_term)
+    plat.install_stop_handler(on_term)
     conn = db.connect()
     agent = db.get_agent(conn, AGENT_ID)
     if agent is None:
@@ -422,6 +423,9 @@ def main():
             return
         next_run = time.time() if agent["mode"] == "scheduled" else float("inf")
         while not _stopping:
+            if PARENT_PID and not plat.pid_alive(PARENT_PID):
+                db.add_event(conn, AGENT_ID, "status", "Control server is gone; exiting (it will relaunch me)")
+                return
             msg = next_inbox(conn)
             if msg:
                 text = msg["content"] if msg["kind"] == "chat" else (msg["content"] or agent["task"])

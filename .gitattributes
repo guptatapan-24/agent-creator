@@ -1,0 +1,4 @@
+# Windows line endings (CRLF) for every text file, on every checkout and download.
+* text=auto eol=crlf
+*.png binary
+*.ico binary

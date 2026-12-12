@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 import db
+import platform_utils as plat
 
 ROOT = Path(__file__).parent
 WORKER = ROOT / "worker.py"
@@ -170,11 +171,15 @@ class Supervisor:
             if self.alive(agent_id):
                 return
             conn = db.connect()
-            log = open(db.LOGS / f"{agent_id}.log", "a")
-            log.write(f"\n===== start {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
-            log.flush()
-            p = subprocess.Popen([sys.executable, str(WORKER), agent_id], cwd=ROOT,
-                                 stdout=log, stderr=subprocess.STDOUT, env=os.environ.copy())
+            env = os.environ.copy()
+            env["PYTHONUTF8"] = "1"                   # UTF-8 everywhere, also on Windows
+            env["PYTHONUNBUFFERED"] = "1"             # live process log
+            env["ACC_PARENT_PID"] = str(os.getpid())  # worker exits if this server dies
+            with open(db.LOGS / f"{agent_id}.log", "a", encoding="utf-8") as log:
+                log.write(f"\n===== start {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
+                log.flush()
+                p = subprocess.Popen([sys.executable, str(WORKER), agent_id], cwd=ROOT, env=env,
+                                     stdout=log, stderr=subprocess.STDOUT, **plat.popen_kwargs())
             self.procs[agent_id] = p
             db.update_agent(conn, agent_id, status="starting", pid=p.pid, desired_state="running")
 
@@ -182,7 +187,10 @@ class Supervisor:
         with self.lock:
             p = self.procs.pop(agent_id, None)
             if p and p.poll() is None:
-                p.send_signal(signal.SIGTERM)
+                try:
+                    plat.request_stop(p)
+                except OSError:
+                    pass
                 try:
                     p.wait(timeout=8)
                 except subprocess.TimeoutExpired:
@@ -244,15 +252,25 @@ class Supervisor:
     def recover(self):
         """On server start: clear stale state from a previous run; the watcher relaunches running agents."""
         conn = db.connect()
+        leftovers = []
         for a in conn.execute("SELECT id, pid FROM agents WHERE pid IS NOT NULL").fetchall():
             pid = a["pid"]
-            try:
-                cmd = Path(f"/proc/{pid}/cmdline").read_bytes().decode(errors="ignore")
-                if "worker.py" in cmd and a["id"] in cmd:
-                    os.kill(pid, signal.SIGTERM)
-            except (OSError, FileNotFoundError):
-                pass
+            if plat.pid_alive(pid):
+                ours = plat.is_our_worker(pid, a["id"])
+                if ours:
+                    try:
+                        os.kill(pid, signal.SIGTERM)
+                    except OSError:
+                        pass
+                elif ours is None:
+                    # Can't confirm it's ours (Windows/macOS), so don't kill it. Workers from a
+                    # previous server exit by themselves once they notice that server is gone.
+                    leftovers.append(pid)
             db.update_agent(conn, a["id"], pid=None, status="stopped")
+        deadline = time.time() + 6
+        while leftovers and time.time() < deadline:
+            leftovers = [p for p in leftovers if plat.pid_alive(p)]
+            time.sleep(0.5)
 
     def shutdown(self):
         for aid in list(self.procs):
@@ -475,7 +493,7 @@ def files(agent_id: str):
     base = db.WORKSPACES / agent_id
     if not base.exists():
         return []
-    return [{"path": str(p.relative_to(base)), "size": p.stat().st_size, "modified": p.stat().st_mtime}
+    return [{"path": p.relative_to(base).as_posix(), "size": p.stat().st_size, "modified": p.stat().st_mtime}
             for p in sorted(base.rglob("*")) if p.is_file()]
 
 
@@ -485,13 +503,13 @@ def read_file(agent_id: str, path: str):
     target = (base / path).resolve()
     if not target.is_relative_to(base) or not target.is_file():
         raise HTTPException(404, "File not found")
-    return target.read_text(errors="replace")[:500_000]
+    return target.read_text(encoding="utf-8", errors="replace")[:500_000]
 
 
 @app.get("/api/agents/{agent_id}/log", response_class=PlainTextResponse)
 def process_log(agent_id: str):
     p = db.LOGS / f"{agent_id}.log"
-    return p.read_text(errors="replace")[-50_000:] if p.exists() else "(no process output yet)"
+    return p.read_text(encoding="utf-8", errors="replace")[-50_000:] if p.exists() else "(no process output yet)"
 
 
 @app.get("/")
