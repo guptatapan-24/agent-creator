@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Control Center</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Agent Control Center</div>
+    <div id="cred" class="cred"></div>
+    <button class="primary" id="newBtn">+ New agent</button>
+  </header>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="stats" id="stats"></div>
+      <input id="search" placeholder="Filter agents…">
+      <ul id="agentList" class="agent-list"></ul>
+    </aside>
+    <main id="main" class="main"></main>
+  </div>
+
+  <template id="emptyTpl">
+    <div class="empty">
+      <h2>No agent selected</h2>
+      <p>Pick an agent on the left, or create one with <b>+ New agent</b>. No code needed: choose a
+        template, describe what the agent should do, tick the tools it may use, and start it.</p>
+    </div>
+  </template>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
