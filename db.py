@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS inbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     agent_id TEXT NOT NULL,
     ts REAL NOT NULL,
-    kind TEXT NOT NULL,                           -- chat | trigger
+    kind TEXT NOT NULL,                           -- chat | trigger | agent
     content TEXT,
     status TEXT DEFAULT 'pending',                -- pending | processing | done | error
     response TEXT,
@@ -66,14 +66,46 @@ CREATE TABLE IF NOT EXISTS memory (
     agent_id TEXT PRIMARY KEY,
     messages TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent_id TEXT NOT NULL,
+    source TEXT,
+    input TEXT,
+    status TEXT DEFAULT 'running',                -- running | done | error | stopped
+    result TEXT,
+    steps INTEGER DEFAULT 0,
+    tool_calls INTEGER DEFAULT 0,
+    tokens_in INTEGER DEFAULT 0,
+    tokens_out INTEGER DEFAULT 0,
+    started_at REAL,
+    finished_at REAL
+);
+CREATE INDEX IF NOT EXISTS idx_runs_agent ON runs(agent_id, id);
+CREATE TABLE IF NOT EXISTS kv (                   -- long-term memory ("remember"/"recall" tools)
+    agent_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT,
+    updated_at REAL,
+    PRIMARY KEY (agent_id, key)
+);
 """
+
+# Columns added after the first release; added to existing databases on start-up.
+MIGRATIONS = [
+    ("agents", "run_token", "TEXT"),
+    ("agents", "worker_pid", "INTEGER"),
+    ("agents", "schedule_type", "TEXT DEFAULT 'interval'"),   # interval | daily
+    ("agents", "schedule_times", "TEXT DEFAULT ''"),          # daily: "09:00, 18:30" (local time)
+    ("agents", "next_run_at", "REAL"),
+    ("events", "run_id", "INTEGER"),
+]
 
 JSON_FIELDS = ("tools", "custom_tools")
 
 
 def connect() -> sqlite3.Connection:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=30, isolation_level=None)
+    conn = sqlite3.connect(DB_PATH, timeout=30, isolation_level=None, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA busy_timeout=30000")
@@ -85,6 +117,11 @@ def init() -> None:
     LOGS.mkdir(parents=True, exist_ok=True)
     with connect() as c:
         c.executescript(SCHEMA)
+        for table, col, decl in MIGRATIONS:
+            cols = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
+            if col not in cols:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_events_run ON events(run_id)")
 
 
 def row_to_agent(row) -> dict | None:
@@ -95,6 +132,9 @@ def row_to_agent(row) -> dict | None:
         a[f] = json.loads(a[f] or "[]")
     a["auto_restart"] = bool(a["auto_restart"])
     a["memory"] = bool(a["memory"])
+    a.pop("run_token", None)
+    a["schedule_type"] = a.get("schedule_type") or "interval"
+    a["schedule_times"] = a.get("schedule_times") or ""
     return a
 
 
@@ -112,8 +152,8 @@ def update_agent(conn, agent_id: str, **fields) -> None:
     conn.execute(f"UPDATE agents SET {cols} WHERE id=?", (*fields.values(), agent_id))
 
 
-def add_event(conn, agent_id: str, kind: str, summary: str = "", data=None) -> None:
+def add_event(conn, agent_id: str, kind: str, summary: str = "", data=None, run_id=None) -> None:
     conn.execute(
-        "INSERT INTO events(agent_id, ts, kind, summary, data) VALUES (?,?,?,?,?)",
-        (agent_id, time.time(), kind, summary[:2000], json.dumps(data) if data is not None else None),
+        "INSERT INTO events(agent_id, ts, kind, summary, data, run_id) VALUES (?,?,?,?,?,?)",
+        (agent_id, time.time(), kind, summary[:2000], json.dumps(data) if data is not None else None, run_id),
     )

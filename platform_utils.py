@@ -10,19 +10,40 @@ IS_WINDOWS = sys.platform == "win32"
 
 def popen_kwargs() -> dict:
     """Start each agent worker in its own process group, without a console window on Windows,
-    so Ctrl+C in the server's terminal doesn't kill the agents; the server stops them itself."""
+    so Ctrl+C in the server's terminal doesn't hit the agents; the server stops them itself."""
     if IS_WINDOWS:
         return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW}
     return {"start_new_session": True}
 
 
 def request_stop(p: subprocess.Popen) -> None:
-    """Ask a worker to exit cleanly (it then marks itself stopped)."""
+    """Polite stop. On Linux/macOS: SIGTERM. On Windows there is no signal that reaches a process
+    without a console, so nothing is sent: the worker notices its run token was withdrawn and exits."""
+    if not IS_WINDOWS:
+        try:
+            p.send_signal(signal.SIGTERM)
+        except OSError:
+            pass
+
+
+def kill_tree(pid: int) -> None:
+    """Force-stop a process and everything it started.
+
+    On Windows this matters: .venv\\Scripts\\python.exe is a launcher that runs the real Python as a
+    child process, so killing only the launcher would leave the agent running."""
+    if not pid:
+        return
     if IS_WINDOWS:
-        # Delivered to the worker as SIGBREAK; works because it has its own process group.
-        p.send_signal(signal.CTRL_BREAK_EVENT)
-    else:
-        p.send_signal(signal.SIGTERM)
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
+                       creationflags=subprocess.CREATE_NO_WINDOW)
+        return
+    try:
+        os.killpg(os.getpgid(pid), signal.SIGKILL)  # workers run in their own session/group
+    except (ProcessLookupError, PermissionError):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
 
 
 def pid_alive(pid: int) -> bool:
@@ -64,5 +85,5 @@ def is_our_worker(pid: int, agent_id: str) -> bool | None:
 
 def install_stop_handler(handler) -> None:
     signal.signal(signal.SIGTERM, handler)
-    if hasattr(signal, "SIGBREAK"):  # Windows: CTRL_BREAK_EVENT from the server
+    if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, handler)
