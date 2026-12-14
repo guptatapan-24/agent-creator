@@ -62,6 +62,7 @@ Settings: every option is listed, with explanations, in `.env.example`. Set them
 | `ACC_SMTP_HOST` / `ACC_SMTP_PORT` | — / `587` | SMTP server for the *Send email* tool (port 465 = SSL, otherwise STARTTLS) |
 | `ACC_SMTP_USER` / `ACC_SMTP_PASSWORD` | — | SMTP login (for Gmail: your address and an app password) |
 | `ACC_SMTP_FROM` | `ACC_SMTP_USER` | Sender address |
+| `ACC_EMAIL_DEFAULT_TO` | `ACC_SMTP_FROM`, else `ACC_SMTP_USER` | Your own address: where an agent sends when you say "email me" |
 | `ACC_EMAIL_ALLOWED_TO` | anyone | Comma-separated recipients the agents may email; `@yourcompany.com` allows a whole domain |
 
 Restart the control center after changing `.env`. Notes:

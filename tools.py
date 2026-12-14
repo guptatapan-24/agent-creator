@@ -118,9 +118,12 @@ CATALOG = [
      "desc": "Send emails via your SMTP server (set ACC_SMTP_* variables)",
      "warning": "Emails are sent from your account. Consider listing allowed recipients in ACC_EMAIL_ALLOWED_TO.",
      "functions": [{"name": "send_email", "description": "Send a plain-text email.",
-                    "parameters": _obj({"to": _s("Recipient address (comma-separated for several)"),
+                    "parameters": _obj({"to": _s("Recipient address(es), comma-separated. Leave this EMPTY (or write "
+                                                 "'me') to email the user you are working for: do that "
+                                                 "whenever they say 'email me', 'mail it to me' or give no "
+                                                 "address. Their address is configured; never ask for it."),
                                         "subject": _s("Subject line"), "body": _s("Plain-text body")},
-                                       ["to", "subject", "body"])}]},
+                                       ["subject", "body"])}]},
     {"key": "ask_agent", "label": "Talk to other agents", "category": "Advanced",
      "desc": "Delegate work to another agent and get its answer (multi-agent teams)",
      "functions": [{"name": "ask_agent", "description": "Send a message to another agent in this control center and "
@@ -142,6 +145,12 @@ def catalog_for_gui():
 
 def smtp_configured() -> bool:
     return bool(os.environ.get("ACC_SMTP_HOST"))
+
+
+def email_default_to() -> str:
+    """Where 'email me' goes: ACC_EMAIL_DEFAULT_TO, else the sender address."""
+    return (os.environ.get("ACC_EMAIL_DEFAULT_TO") or os.environ.get("ACC_SMTP_FROM")
+            or os.environ.get("ACC_SMTP_USER") or "").strip()
 
 
 # --------------------------------------------------------------------------- helpers
@@ -472,9 +481,26 @@ def t_send_email(ctx, a):
     if not host:
         raise ValueError("Email is not configured. Set ACC_SMTP_HOST, ACC_SMTP_PORT, ACC_SMTP_USER, "
                          "ACC_SMTP_PASSWORD and ACC_SMTP_FROM, then restart the control center.")
-    to = [x.strip() for x in a["to"].split(",") if x.strip()]
+    me = email_default_to()
+    to = []
+    for x in str(a.get("to") or "").split(","):
+        x = x.strip()
+        if not x:
+            continue
+        if x.lower() in ("me", "myself", "user", "the user", "owner", "default"):
+            x = me
+        if x and "@" not in x:
+            raise ValueError(f"{x!r} is not an email address. Leave 'to' empty to email the user.")
+        if x and x not in to:
+            to.append(x)
+    if not to:
+        if not me:
+            raise ValueError("No recipient: give an address, or set ACC_EMAIL_DEFAULT_TO in .env and restart.")
+        to = [me]
     allowed = [x.strip().lower() for x in os.environ.get("ACC_EMAIL_ALLOWED_TO", "").split(",") if x.strip()]
-    if allowed:
+    if me:
+        allowed.append(me.lower())          # the owner's own address is always allowed
+    if os.environ.get("ACC_EMAIL_ALLOWED_TO", "").strip():
         bad = [t for t in to if t.lower() not in allowed and not any(
             al.startswith("@") and t.lower().endswith(al) for al in allowed)]
         if bad:

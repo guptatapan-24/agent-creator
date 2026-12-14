@@ -364,6 +364,7 @@ function renderForm(a, target, preset, tplKey) {
   const toolCats = [...new Set(S.meta.tools.map((t) => t.category))];
   const feat = S.meta.features || {};
   const toolNote = (t) => t.key === "send_email" && !feat.smtp ? `<small class="warn">Not set up yet: set ACC_SMTP_HOST etc. (see README)</small>`
+    : t.key === "send_email" && feat.email_me ? `<small>"Email me" goes to ${esc(feat.email_me)}</small>`
     : t.key === "web_search" && feat.brave_search ? `<small>Using Brave Search</small>` : "";
   target.innerHTML = `
     ${isNew ? `<h1 style="margin-top:0">Create a new agent</h1>

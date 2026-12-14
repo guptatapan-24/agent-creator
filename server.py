@@ -437,7 +437,7 @@ def rows(cur):
 def meta():
     return {"models": available_models(), "tools": T.catalog_for_gui(), "templates": TEMPLATES,
             "credentials": credentials_status(),
-            "features": {"smtp": T.smtp_configured(), "brave_search": bool(os.environ.get("BRAVE_API_KEY"))}}
+            "features": {"smtp": T.smtp_configured(), "email_me": T.email_default_to() if T.smtp_configured() else "", "brave_search": bool(os.environ.get("BRAVE_API_KEY"))}}
 
 
 @app.get("/api/summary")

@@ -64,7 +64,7 @@ TEMPLATES = [
          "description": "Writes a short daily briefing: weather and top headlines.",
          "system_prompt": "You write a crisp morning briefing in under 200 words.",
          "task": "Get today's weather for Pune and the top 5 news headlines in India. Write the briefing to "
-                 "briefings/<today's date>.md and reply with the same text. (Enable 'Send email' to mail it.)"}},
+                 "briefings/<today's date>.md and reply with the same text. If you have the send_email tool, also email the briefing to me."}},
     {"key": "uptime", "label": "Website uptime watcher (every 15 min)", "category": "Scheduled",
      "config": {
          "name": "Uptime Watcher", "mode": "scheduled", "interval_seconds": 900, "temperature": 0,

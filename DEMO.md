@@ -316,10 +316,11 @@ Needs the email lines in `.env` (step A4). Skip this step if you didn't set them
 1. Open the **Personal Assistant** → **Configure**.
 2. Under **Tools the agent may use**, tick **Send email**. Confirm the safety prompt, which
    warns that emails are sent from your account, and click **Save changes**.
-3. In **Chat**, send (use the address from `ACC_EMAIL_ALLOWED_TO`):
+3. In **Chat**, send this. "Me" means your own address from `.env` (`ACC_EMAIL_DEFAULT_TO`, or
+   else `ACC_SMTP_FROM`), so the agent doesn't need to ask for it:
 
    ```
-   Get today's weather in Pune and email a short summary to yourname@gmail.com with the subject "Weather update from my agent".
+   Get today's weather in Pune and email me a short summary with the subject "Weather update from my agent".
    ```
 
 **Audience sees** in **Live activity**: a `weather` tool call, then `send_email`, then
