@@ -147,6 +147,10 @@ Everything the GUI does is also a REST call, for scripting:
 `GET/POST /api/agents/{id}/messages`, `GET /api/agents/{id}/events?after=<id>`,
 `GET /api/agents/{id}/files`, `GET /api/agents/{id}/log`. Interactive docs: `/docs`.
 
+## Demo
+
+See [DEMO.md](DEMO.md) for a step-by-step demonstration script (about 20 minutes).
+
 ## Security notes
 
 - The server has **no login**. It listens on 127.0.0.1 by default; put it behind authentication
