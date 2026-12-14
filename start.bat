@@ -1,10 +1,18 @@
 @echo off
 rem Start the Agent Control Center, then open http://127.0.0.1:8000
-rem Set your key first:   set REMAI_API_KEY=remai_sk_...
-rem Or try it offline:     set ACC_MOCK=1
+rem Settings (your REM AI key etc.) live in the .env file. It is created from .env.example on first run.
 rem In PowerShell, run it as  .\start.bat
 setlocal
 cd /d "%~dp0"
+
+rem ---- settings file
+if not exist ".env" if exist ".env.example" (
+    copy /y ".env.example" ".env" >nul
+    echo Created .env from .env.example. Open it, set REMAI_API_KEY, then run this script again:
+    echo     notepad .env
+    echo ^(Starting anyway so you can look at the GUI.^)
+    echo.
+)
 
 rem ---- find Python 3.10+ (tries the py launcher, then python, then python3)
 set "PY="
@@ -24,13 +32,6 @@ echo Installing/checking dependencies ...
 ".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r requirements.txt
 if errorlevel 1 goto :fail
 
-if "%REMAI_API_KEY%"=="" if not "%ACC_MOCK%"=="1" (
-    echo.
-    echo WARNING: REMAI_API_KEY is not set. Agents will fail until you set it and restart.
-    echo          set REMAI_API_KEY=remai_sk_...      or try offline with:  set ACC_MOCK=1
-    echo.
-)
-echo Agent Control Center: http://127.0.0.1:8000   (press Ctrl+C to stop)
 ".venv\Scripts\python.exe" server.py
 endlocal
 exit /b 0

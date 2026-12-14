@@ -22,6 +22,10 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+import envfile
+
+envfile.load(verbose=__name__ == "__main__")   # before the imports below: they read settings
+
 import db
 import platform_utils as plat
 import tools as T
@@ -30,7 +34,7 @@ from templates import TEMPLATES
 ROOT = Path(__file__).parent
 WORKER = ROOT / "worker.py"
 
-REMAI_BASE_URL = os.environ.get("REMAI_BASE_URL", "https://ai.remplatforms.com/v1")
+REMAI_BASE_URL = (os.environ.get("REMAI_BASE_URL") or "https://ai.remplatforms.com/v1")
 DEFAULT_MODELS = [{"id": "remai", "label": "remai (default REM AI model)"}]
 STOP_GRACE_SECONDS = 6
 
@@ -739,6 +743,14 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 if __name__ == "__main__":
     import uvicorn
-    host = os.environ.get("ACC_HOST", "127.0.0.1")
-    port = int(os.environ.get("ACC_PORT", "8000"))
+    host = os.environ.get("ACC_HOST") or "127.0.0.1"
+    port = int(os.environ.get("ACC_PORT") or "8000")
+    if not envfile.ENV_PATH.exists():
+        print("No .env file found: copy .env.example to .env and put your settings there.")
+    if os.environ.get("ACC_MOCK") == "1":
+        print("MOCK MODE: agents use a fake model, no REM AI calls.")
+    elif not os.environ.get("REMAI_API_KEY"):
+        print("\nWARNING: REMAI_API_KEY is not set. Agents will fail until you add it to the .env file\n"
+              "         and restart. To try the GUI offline, set ACC_MOCK=1 in .env.\n")
+    print(f"Agent Control Center: http://{'127.0.0.1' if host == '0.0.0.0' else host}:{port}   (Ctrl+C to stop)")
     uvicorn.run(app, host=host, port=port)

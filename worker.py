@@ -19,6 +19,10 @@ import traceback
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
+import envfile
+
+envfile.load()   # normally already inherited from the server; also covers running a worker by hand
+
 import db
 import platform_utils as plat
 import tools as T
@@ -27,7 +31,7 @@ AGENT_ID = sys.argv[1] if len(sys.argv) > 1 else None
 RUN_TOKEN = os.environ.get("ACC_RUN_TOKEN")
 PARENT_PID = int(os.environ.get("ACC_PARENT_PID") or 0)
 MOCK = os.environ.get("ACC_MOCK") == "1"          # offline demo mode: no API calls
-REMAI_BASE_URL = os.environ.get("REMAI_BASE_URL", "https://ai.remplatforms.com/v1")
+REMAI_BASE_URL = (os.environ.get("REMAI_BASE_URL") or "https://ai.remplatforms.com/v1")
 MAX_MEMORY_MESSAGES = 120
 
 

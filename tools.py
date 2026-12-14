@@ -484,7 +484,7 @@ def t_send_email(ctx, a):
     msg["To"] = ", ".join(to)
     msg["Subject"] = a["subject"]
     msg.set_content(a["body"] + f"\n\n— sent by agent '{ctx.agent_name}'")
-    port = int(os.environ.get("ACC_SMTP_PORT", "587"))
+    port = int(os.environ.get("ACC_SMTP_PORT") or "587")
     cls = smtplib.SMTP_SSL if port == 465 else smtplib.SMTP
     with cls(host, port, timeout=30) as s:
         if port != 465:

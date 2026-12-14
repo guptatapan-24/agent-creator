@@ -10,21 +10,26 @@ Needs Windows 10 or 11 and [Python 3.10+](https://www.python.org/downloads/) (ti
 **"Add python.exe to PATH"** during setup). The start scripts create a `.venv` folder and install
 the dependencies the first time.
 
-**Command Prompt**
-
-```bat
-cd C:\path\to\agent-creator
-set REMAI_API_KEY=remai_sk_...
-start.bat
-```
-
-**PowerShell**
+**1. Put your settings in `.env`.** All settings live in one file, `.env`, in the project folder.
+Copy the template and open it in Notepad:
 
 ```powershell
-cd C:\path\to\agent-creator
-$env:REMAI_API_KEY = "remai_sk_..."
+copy .env.example .env
+```
+```powershell
+notepad .env
+```
+
+Fill in `REMAI_API_KEY=remai_sk_...` (create the key under **AI Keys** in the REM AI console) and save.
+If you skip this, the start script creates `.env` for you on first run.
+
+**2. Start it.** In PowerShell:
+
+```powershell
 .\start.ps1
 ```
+
+or in Command Prompt: `start.bat`
 
 In PowerShell, always put `.\` in front of a script name (`.\start.ps1` or `.\start.bat`):
 PowerShell doesn't run scripts from the current folder by name alone.
@@ -37,16 +42,12 @@ then open a **new** terminal. The start scripts list what they found if Python i
 Then open http://127.0.0.1:8000 in your browser. Press **Ctrl+C** in the window to stop the server
 (running agents stop with it and start again next time).
 
-Create the key under **AI Keys** in the REM AI console. To keep it set for every new window, run
-`setx REMAI_API_KEY "remai_sk_..."` once and open a new window.
-
-Try it offline first (fake model, no API calls): `set ACC_MOCK=1` (PowerShell: `$env:ACC_MOCK = "1"`),
-then start it the same way.
+Try it offline first (fake model, no API calls): set `ACC_MOCK=1` in `.env`, then start it the same way.
 
 If PowerShell says running scripts is disabled, either use `start.bat`, or run once:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 
-Settings (environment variables):
+Settings: every option is listed, with explanations, in `.env.example`. Set them in `.env`:
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -63,8 +64,12 @@ Settings (environment variables):
 | `ACC_SMTP_FROM` | `ACC_SMTP_USER` | Sender address |
 | `ACC_EMAIL_ALLOWED_TO` | anyone | Comma-separated recipients the agents may email; `@yourcompany.com` allows a whole domain |
 
-Set these the same way as the key (`set NAME=value` in Command Prompt, `$env:NAME = "value"` in
-PowerShell, or `setx NAME "value"` to keep it), then restart the control center.
+Restart the control center after changing `.env`. Notes:
+
+- `.env` is in `.gitignore`, so your keys are never committed. Don't share the file.
+- A value in `.env` wins over the same variable set in Windows (`setx`) or in the terminal. Leave a
+  line empty (`NAME=`) to use the Windows or terminal value, or the default.
+- The server prints a note at startup when `.env` overrides a different value set elsewhere.
 
 ## What you can do from the GUI
 

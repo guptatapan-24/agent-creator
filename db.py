@@ -5,7 +5,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-DATA_DIR = Path(os.environ.get("ACC_DATA_DIR", Path(__file__).parent / "data"))
+DATA_DIR = Path(os.environ.get("ACC_DATA_DIR") or Path(__file__).parent / "data")
 DB_PATH = DATA_DIR / "control.db"
 WORKSPACES = DATA_DIR / "workspaces"
 LOGS = DATA_DIR / "logs"

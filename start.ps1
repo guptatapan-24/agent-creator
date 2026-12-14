@@ -1,9 +1,17 @@
 # Start the Agent Control Center, then open http://127.0.0.1:8000
-# Set your key first:   $env:REMAI_API_KEY = "remai_sk_..."
-# Or try it offline:     $env:ACC_MOCK = "1"
+# Settings (your REM AI key etc.) live in the .env file. It is created from .env.example on first run.
 # If scripts are blocked, run once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 $ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
+
+# ---- settings file
+if (-not (Test-Path ".env") -and (Test-Path ".env.example")) {
+    Copy-Item ".env.example" ".env"
+    Write-Host "Created .env from .env.example. Open it, set REMAI_API_KEY, then run this script again:" -ForegroundColor Yellow
+    Write-Host "    notepad .env"
+    Write-Host "(Starting anyway so you can look at the GUI.)"
+    Write-Host ""
+}
 
 # ---- find Python 3.10+ (tries the py launcher, then python, then python3)
 $check = "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 3)"
@@ -51,11 +59,4 @@ Write-Host "Installing/checking dependencies ..."
 & $venvPy -m pip install --disable-pip-version-check -q -r requirements.txt
 if ($LASTEXITCODE -ne 0) { Write-Host "Installing dependencies failed (see above)" -ForegroundColor Red; exit 1 }
 
-if (-not $env:REMAI_API_KEY -and $env:ACC_MOCK -ne "1") {
-    Write-Host ""
-    Write-Host "WARNING: REMAI_API_KEY is not set. Agents will fail until you set it and restart." -ForegroundColor Yellow
-    Write-Host '         $env:REMAI_API_KEY = "remai_sk_..."     or try offline with:  $env:ACC_MOCK = "1"'
-    Write-Host ""
-}
-Write-Host "Agent Control Center: http://127.0.0.1:8000   (press Ctrl+C to stop)"
 & $venvPy server.py

@@ -10,24 +10,29 @@ The short version, if you only have 5 minutes: steps 1, 2, 3, 5, 6 and 11.
 
 ## 0. Before the audience arrives (5 minutes, do this once)
 
-1. Open PowerShell in the project folder and set your REM AI key (only needed once per PC):
+1. Open PowerShell in the project folder and edit the settings file:
 
    ```powershell
-   setx REMAI_API_KEY "remai_sk_your_key_here"
+   notepad .env
    ```
 
-   Close and reopen PowerShell after `setx`.
+   (If `.env` doesn't exist yet, run `copy .env.example .env` first.)
 
-2. Use a **separate, empty data folder** for the demo so the audience sees a clean start
-   and your real agents are not touched:
+2. In `.env`, set your key, and use a **separate, empty data folder** for the demo so the
+   audience sees a clean start and your real agents are not touched:
 
-   ```powershell
-   $env:ACC_DATA_DIR = "F:\agent-demo-data"
    ```
+   REMAI_API_KEY=remai_sk_your_key_here
+   ACC_DATA_DIR=F:\agent-demo-data
+   ```
+
+   Save, then start:
 
    ```powershell
    .\start.ps1
    ```
+
+   After the demo, empty the `ACC_DATA_DIR=` line again to go back to your normal agents.
 
 3. Open **http://localhost:8000** in a browser. Zoom the browser to 110-125% so the room
    can read it.
@@ -37,8 +42,8 @@ The short version, if you only have 5 minutes: steps 1, 2, 3, 5, 6 and 11.
 
 5. Keep a second PowerShell window ready for step 11.
 
-> **Backup plan if the internet or REM AI fails during the demo:** stop the server, run
-> `$env:ACC_MOCK = "1"`, and start it again. Agents then use a built-in fake model that
+> **Backup plan if the internet or REM AI fails during the demo:** stop the server, set
+> `ACC_MOCK=1` in `.env`, and start it again. Agents then use a built-in fake model that
 > answers with the calculator and the clock, so you can still show creating, chatting,
 > stopping, restarting and deleting.
 
@@ -280,9 +285,9 @@ and usage charts.
 
 | What you see | What to do |
 |---|---|
-| Chat says the API key is invalid (401) | The key in `REMAI_API_KEY` is wrong. Fix it with `setx`, reopen PowerShell, restart. |
+| Chat says the API key is invalid (401) | The key in `REMAI_API_KEY` is wrong. Fix it in `.env` and restart the server. |
 | "Insufficient credits" (402) | Top up REM AI credits, or switch to mock mode (see section 0). |
 | Web search says it was blocked | DuckDuckGo sometimes blocks automated searches. Use the Wikipedia or weather examples instead, or set a free `BRAVE_API_KEY`. |
 | An agent shows `error` | Open its **Live activity** or **Process log** tab. The error text and a hint are shown there. Click **↻ Restart**. |
 | The page looks stuck | Refresh the browser. Nothing is lost; all state is on the server. |
-| Port 8000 is busy | Set `$env:ACC_PORT = "8080"` before `.\start.ps1` and open http://localhost:8080. |
+| Port 8000 is busy | Set `ACC_PORT=8080` in `.env`, restart, and open http://localhost:8080. |
