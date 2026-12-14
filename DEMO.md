@@ -1,53 +1,134 @@
-# Demo script: Agent Control Center
+# Demo guide: Agent Control Center
 
-A step-by-step demonstration from an empty system to a small team of working agents.
-It takes about **20 minutes**. Each step says what to click, what to type, what the
-audience should see, and what to say.
+Complete steps from a fresh Windows PC to a full demonstration.
 
-The short version, if you only have 5 minutes: steps 1, 2, 3, 5, 6 and 11.
+- **Part A, one-time setup:** install, download, configure and start. About 15 minutes, done before the demo.
+- **Part B, the demonstration:** what to click, what to type, what the audience sees and what to say. About 25 minutes.
+- **Part C, after the demo.**
+
+For a 5-minute version of Part B, do steps 1, 2, 3, 5, 6 and 12.
+
+---
+
+# Part A: One-time setup
+
+## A1. Install Python and Git
+
+Open **PowerShell** (Start menu → type `PowerShell` → Enter) and check what's installed:
+
+```powershell
+py --version
+```
+```powershell
+git --version
+```
+
+You need **Python 3.10 or newer**. If either command says "not recognized", or the Microsoft Store
+opens, install what's missing:
+
+```powershell
+winget install -e --id Python.Python.3.12
+```
+```powershell
+winget install -e --id Git.Git
+```
+
+Then **close PowerShell and open a new window** so it finds them.
+
+## A2. Download the project
+
+Pick a folder, for example drive `F:`, and download the `windows-support` branch, which has all
+the features:
+
+```powershell
+cd F:\
+```
+```powershell
+git clone -b windows-support https://github.com/guptatapan-24/agent-creator.git
+```
+```powershell
+cd F:\agent-creator
+```
+
+If you already have the project, update it instead: `cd F:\agent-creator`, then `git pull`.
+
+## A3. Get your REM AI key
+
+Sign in to the REM AI console, open **AI Keys**, and create a key. It starts with `remai_sk_`.
+Make sure the account has credits.
+
+## A4. Create the settings file
+
+```powershell
+copy .env.example .env
+```
+```powershell
+notepad .env
+```
+
+Fill in these lines and save:
+
+```
+REMAI_API_KEY=remai_sk_your_key_here
+ACC_DATA_DIR=F:\agent-demo-data
+```
+
+`ACC_DATA_DIR` keeps the demo's agents in a separate folder, so you start with an empty system and
+your real agents are not touched.
+
+**Optional, for the email step (B10):** fill in the email lines too. For Gmail, first create an
+app password at https://myaccount.google.com/apppasswords (this needs 2-Step Verification), then:
+
+```
+ACC_SMTP_HOST=smtp.gmail.com
+ACC_SMTP_PORT=587
+ACC_SMTP_USER=yourname@gmail.com
+ACC_SMTP_PASSWORD=yourapppassword
+ACC_SMTP_FROM=yourname@gmail.com
+ACC_EMAIL_ALLOWED_TO=yourname@gmail.com
+```
+
+**Optional, for more reliable web search:** add a free key from https://brave.com/search/api as
+`BRAVE_API_KEY=`.
+
+## A5. Start the control center
+
+```powershell
+.\start.ps1
+```
+
+The first start takes a minute or two while it creates `.venv` and installs the dependencies.
+When it's ready, the window shows `Agent Control Center: http://127.0.0.1:8000`.
+
+- If you see **"WARNING: REMAI_API_KEY is not set"**, the key isn't in `.env`. Fix it, press Ctrl+C,
+  and start again.
+- If PowerShell says running scripts is disabled, run `.\start.bat` instead, or run
+  `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+Keep this window open: closing it stops the control center and all agents.
+
+## A6. Open the GUI and check it
+
+Open **http://localhost:8000** in Chrome or Edge. The top bar should show that the REM AI key is
+connected. Zoom the browser to 110-125% so the room can read it.
+
+## A7. Rehearse, then reset
+
+1. Run through Part B once on your own.
+2. Press **Ctrl+C** in the PowerShell window, then delete the demo data so you start clean:
+   ```powershell
+   Remove-Item -Recurse -Force F:\agent-demo-data
+   ```
+3. Start again with `.\start.ps1` and refresh the browser. The Dashboard is empty and ready.
+
+> **Backup plan if the internet or REM AI fails during the demo:** press Ctrl+C, set
+> `ACC_MOCK=1` in `.env`, and start again. Agents then use a built-in fake model that answers
+> with the calculator and the clock, so you can still show creating, chatting, stopping,
+> restarting and deleting.
 
 ---
 
-## 0. Before the audience arrives (5 minutes, do this once)
-
-1. Open PowerShell in the project folder and edit the settings file:
-
-   ```powershell
-   notepad .env
-   ```
-
-   (If `.env` doesn't exist yet, run `copy .env.example .env` first.)
-
-2. In `.env`, set your key, and use a **separate, empty data folder** for the demo so the
-   audience sees a clean start and your real agents are not touched:
-
-   ```
-   REMAI_API_KEY=remai_sk_your_key_here
-   ACC_DATA_DIR=F:\agent-demo-data
-   ```
-
-   Save, then start:
-
-   ```powershell
-   .\start.ps1
-   ```
-
-   After the demo, empty the `ACC_DATA_DIR=` line again to go back to your normal agents.
-
-3. Open **http://localhost:8000** in a browser. Zoom the browser to 110-125% so the room
-   can read it.
-
-4. Rehearse once with the steps below, then stop the server (Ctrl+C), delete
-   `F:\agent-demo-data`, and start again for a clean demo.
-
-5. Keep a second PowerShell window ready for step 11.
-
-> **Backup plan if the internet or REM AI fails during the demo:** stop the server, set
-> `ACC_MOCK=1` in `.env`, and start it again. Agents then use a built-in fake model that
-> answers with the calculator and the clock, so you can still show creating, chatting,
-> stopping, restarting and deleting.
-
----
+# Part B: The demonstration
 
 ## 1. The problem and the idea (1 minute)
 
@@ -228,7 +309,34 @@ automatically."
 
 ---
 
-## 10. Managing many agents (2 minutes)
+## 10. Agents that email you (2 minutes)
+
+Needs the email lines in `.env` (step A4). Skip this step if you didn't set them up.
+
+1. Open the **Personal Assistant** → **Configure**.
+2. Under **Tools the agent may use**, tick **Send email**. Confirm the safety prompt, which
+   warns that emails are sent from your account, and click **Save changes**.
+3. In **Chat**, send (use the address from `ACC_EMAIL_ALLOWED_TO`):
+
+   ```
+   Get today's weather in Pune and email a short summary to yourname@gmail.com with the subject "Weather update from my agent".
+   ```
+
+**Audience sees** in **Live activity**: a `weather` tool call, then `send_email`, then
+**"Email sent to …"**. Open your inbox on your phone or in another tab: the email is there,
+ending with *"sent by agent 'Personal Assistant'"*.
+
+4. Show the safety limit: ask it to email `someone@example.com`.
+
+**Audience sees:** the tool refuses with **"Not allowed to email someone@example.com"**,
+because only the addresses in `ACC_EMAIL_ALLOWED_TO` are allowed.
+
+**Say:** "Combine this with a schedule, for example the Morning briefing template, and you get
+a report in your inbox every morning with nobody touching anything."
+
+---
+
+## 11. Managing many agents (2 minutes)
 
 1. Click **Dashboard** at the top of the sidebar. Show:
    - a card per agent, with its status and quick **▶ Start / ■ Stop / 💬 Chat / ⚡ Run** buttons
@@ -247,7 +355,7 @@ added as a tool by entering its URL, again without code.
 
 ---
 
-## 11. Reliability: survives a server restart (1 minute)
+## 12. Reliability: survives a server restart (1 minute)
 
 1. Make sure at least one agent is running (for example the Personal Assistant).
 2. In the PowerShell window running the server, press **Ctrl+C**.
@@ -264,7 +372,7 @@ output for troubleshooting.
 
 ---
 
-## 12. Wrap-up and talking points (1 minute)
+## 13. Wrap-up and talking points (1 minute)
 
 - **No code:** create, configure, run, change, monitor, stop and delete, all from one GUI.
 - **Real agents:** each agent is its own background process, supervised and restarted on crashes.
@@ -281,13 +389,28 @@ and usage charts.
 
 ---
 
+# Part C: After the demo
+
+1. Press **Ctrl+C** in the PowerShell window. All agents stop with the control center.
+2. To go back to your normal agents, open `.env` and empty the `ACC_DATA_DIR=` line (and
+   `ACC_MOCK=` if you used the backup plan). Next time `.\start.ps1` uses the usual `data` folder.
+3. To remove the demo's agents completely, delete the demo folder:
+   ```powershell
+   Remove-Item -Recurse -Force F:\agent-demo-data
+   ```
+
+---
+
 ## If something goes wrong during the demo
 
 | What you see | What to do |
 |---|---|
 | Chat says the API key is invalid (401) | The key in `REMAI_API_KEY` is wrong. Fix it in `.env` and restart the server. |
-| "Insufficient credits" (402) | Top up REM AI credits, or switch to mock mode (see section 0). |
+| "Insufficient credits" (402) | Top up REM AI credits, or switch to mock mode (see the backup plan in step A7). |
 | Web search says it was blocked | DuckDuckGo sometimes blocks automated searches. Use the Wikipedia or weather examples instead, or set a free `BRAVE_API_KEY`. |
 | An agent shows `error` | Open its **Live activity** or **Process log** tab. The error text and a hint are shown there. Click **↻ Restart**. |
 | The page looks stuck | Refresh the browser. Nothing is lost; all state is on the server. |
+| "Email is not configured" | The `ACC_SMTP_*` lines in `.env` are empty, or the server wasn't restarted after editing them. |
+| "Username and Password not accepted" | For Gmail, use the 16-letter app password, without spaces, not your normal password. |
+| An email doesn't arrive | Check the Spam folder. **Live activity** shows whether `send_email` said "Email sent". |
 | Port 8000 is busy | Set `ACC_PORT=8080` in `.env`, restart, and open http://localhost:8080. |
