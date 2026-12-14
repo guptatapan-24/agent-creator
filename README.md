@@ -153,6 +153,11 @@ Everything the GUI does is also a REST call, for scripting:
 `GET/POST /api/agents/{id}/messages`, `GET /api/agents/{id}/events?after=<id>`,
 `GET /api/agents/{id}/files`, `GET /api/agents/{id}/log`. Interactive docs: `/docs`.
 
+## Documentation
+
+The full illustrated guide (architecture, flowcharts, screenshots, every setting, tool and API) is in
+[docs/Agent-Control-Center-Documentation.pdf](docs/Agent-Control-Center-Documentation.pdf).
+
 ## Demo
 
 See [DEMO.md](DEMO.md) for a step-by-step demonstration script (about 20 minutes).
